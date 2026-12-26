@@ -5,7 +5,7 @@ export const config = {
     return (process.env.APP_URL || "http://localhost:3000").replace(/\/+$/, "");
   },
   get dataDir() {
-    return path.resolve(process.env.DATA_DIR || "./data");
+    return path.resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || "./data");
   },
   get adminPassword() {
     return process.env.ADMIN_PASSWORD || "";

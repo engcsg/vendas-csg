@@ -7,7 +7,6 @@ import {
   adjustStock,
   createProduct,
   getListing,
-  getListingFor,
   getProduct,
   listAccounts,
   listListings,
