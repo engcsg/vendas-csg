@@ -1,0 +1,29 @@
+# Serviço systemd do Vendas CSG (sem Docker).
+# Instalação: veja "Rodar na VPS" no README.
+[Unit]
+Description=Vendas CSG
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=vendas
+Group=vendas
+WorkingDirectory=/opt/vendas-csg
+EnvironmentFile=/opt/vendas-csg/.env
+Environment=NODE_ENV=production
+Environment=HOSTNAME=127.0.0.1
+Environment=PORT=3000
+# Ajuste o caminho do Bun se for outro (veja `which bun`). Com Node: /usr/bin/node
+ExecStart=/usr/local/bin/bun .next/standalone/server.js
+Restart=always
+RestartSec=3
+# Cria /var/lib/vendas-csg (banco e imagens) com dono "vendas"
+StateDirectory=vendas-csg
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
