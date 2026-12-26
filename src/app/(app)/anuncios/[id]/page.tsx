@@ -54,23 +54,23 @@ export default async function AnuncioPage({ params }: PageProps<"/anuncios/[id]"
         </div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] items-start gap-6">
         <section className="card p-5">
           <h2 className="mb-4 font-semibold">Conteúdo do anúncio</h2>
           <fieldset disabled={!editable} className="disabled:opacity-60">
             <ActionForm action={saveListingAction} submit={published ? "Salvar" : "Salvar rascunho"}>
               <input type="hidden" name="id" value={listing.id} />
-              <div className="grid grid-cols-6 gap-4">
-                <Field label="Título" className="col-span-6">
+              <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
+                <Field label="Título" className="sm:col-span-6">
                   <CountedInput name="title" defaultValue={listing.title} max={60} />
                 </Field>
-                <Field label="Código da categoria" className="col-span-2" hint="A IA descobre na revisão.">
+                <Field label="Código da categoria" className="sm:col-span-2" hint="A IA descobre na revisão.">
                   <input name="category_id" defaultValue={listing.category_id} className="input font-mono" />
                 </Field>
-                <Field label="Nome da categoria" className="col-span-4">
+                <Field label="Nome da categoria" className="sm:col-span-4">
                   <input name="category_name" defaultValue={listing.category_name} className="input" />
                 </Field>
-                <Field label="Tipo de anúncio" className="col-span-3">
+                <Field label="Tipo de anúncio" className="sm:col-span-3">
                   <select name="listing_type" defaultValue={listing.listing_type || adapter.listingTypes[0]?.id} className="input">
                     {adapter.listingTypes.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -79,13 +79,13 @@ export default async function AnuncioPage({ params }: PageProps<"/anuncios/[id]"
                     ))}
                   </select>
                 </Field>
-                <Field label="Preço (R$)" className="col-span-3" hint={`Cadastro: ${brl(product.price_cents)} · custo ${brl(product.cost_cents)}`}>
+                <Field label="Preço (R$)" className="sm:col-span-3" hint={`Cadastro: ${brl(product.price_cents)} · custo ${brl(product.cost_cents)}`}>
                   <input name="price" defaultValue={(listing.price_cents / 100).toFixed(2).replace(".", ",")} className="input num" inputMode="decimal" />
                 </Field>
-                <Field label="Descrição" className="col-span-6">
+                <Field label="Descrição" className="sm:col-span-6">
                   <textarea name="description" rows={10} defaultValue={listing.description} className="input" />
                 </Field>
-                <div className="col-span-6">
+                <div className="sm:col-span-6">
                   <span className="label">Atributos da categoria</span>
                   <AttrEditor initial={attrs} />
                   <span className="mt-2 block text-xs text-faint">Marca, modelo e as características do cadastro entram sozinhos.</span>

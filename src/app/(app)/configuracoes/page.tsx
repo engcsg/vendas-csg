@@ -41,10 +41,10 @@ export default async function ConfigPage({ searchParams }: PageProps<"/configura
               <ol className="list-decimal space-y-1 pl-4">
                 <li>Crie um aplicativo no DevCenter do Mercado Livre (developers.mercadolivre.com.br), com permissão de leitura e escrita.</li>
                 <li>
-                  URI de redirect: <code className="font-mono text-ink">{meliRedirectUri()}</code>
+                  URI de redirect: <code className="font-mono break-all text-ink">{meliRedirectUri()}</code>
                 </li>
                 <li>
-                  URL de notificações (tópico orders_v2): <code className="font-mono text-ink">{config.appUrl}/api/webhooks/mercadolivre</code>
+                  URL de notificações (tópico orders_v2): <code className="font-mono break-all text-ink">{config.appUrl}/api/webhooks/mercadolivre</code>
                 </li>
                 <li>
                   Coloque o ID e a chave secreta no <code className="font-mono">.env</code> como MELI_APP_ID e MELI_CLIENT_SECRET e reinicie o app.
@@ -71,8 +71,8 @@ export default async function ConfigPage({ searchParams }: PageProps<"/configura
             <h3 className="mt-2 mb-2 text-xs font-medium text-muted">Contas conectadas</h3>
             <ul className="flex flex-col gap-2">
               {accounts.map((a) => (
-                <li key={a.id} className="flex items-center justify-between rounded-lg border border-line px-3 py-2">
-                  <span className="flex items-center gap-2">
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
+                  <span className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{MARKETPLACES[a.marketplace]?.name ?? a.marketplace}</span>
                     <span className="text-muted">{a.nickname}</span>
                     <Badge tone={a.status === "connected" ? "good" : "bad"}>{a.status === "connected" ? "Conectada" : "Expirada: reconecte"}</Badge>
@@ -94,7 +94,7 @@ export default async function ConfigPage({ searchParams }: PageProps<"/configura
 
       <section className="card mb-6 p-5">
         <h2 className="font-semibold">Agente de IA</h2>
-        <dl className="mt-3 grid grid-cols-[160px_1fr] gap-y-2">
+        <dl className="mt-3 grid grid-cols-[110px_1fr] sm:grid-cols-[160px_1fr] gap-y-2">
           <dt className="text-muted">Chave da API</dt>
           <dd>{config.hasAiKey ? <Badge tone="good">Configurada</Badge> : <Badge tone="bad">Ausente: defina ANTHROPIC_API_KEY no .env</Badge>}</dd>
           <dt className="text-muted">Modelo</dt>

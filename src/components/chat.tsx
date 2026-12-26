@@ -93,12 +93,12 @@ export function Chat({ sessionId, initial, running, aiReady }: { sessionId: numb
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-5">
         {items.length === 0 ? (
           <div className="mx-auto mt-10 max-w-xl">
             <h2 className="text-lg font-semibold tracking-tight">O que você precisa?</h2>
             <p className="mt-1 mb-5 text-muted">O agente cadastra produtos, monta e revisa anúncios, publica, acompanha vendas e cria fluxos de automação.</p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {SUGGESTIONS.map((s) => (
                 <button key={s} type="button" className="cursor-pointer rounded-xl border border-line bg-surface p-3 text-left text-[13px] hover:border-ink disabled:opacity-50" disabled={!aiReady} onClick={() => send(s)}>
                   {s}

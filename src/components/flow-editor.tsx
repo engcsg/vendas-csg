@@ -159,7 +159,7 @@ export function FlowEditor({ workflow, tools, events, runs }: Props) {
   const save = () => saveWorkflowAction({ id: workflow.id, name, description, enabled, graph: toGraph(nodes, edges) });
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] flex-col">
+    <div className="flex flex-col lg:h-[calc(100vh-3.5rem)]">
       <header className="mb-4 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <Link href="/fluxos" className="mb-1 inline-block text-xs text-muted hover:text-ink">
@@ -191,8 +191,8 @@ export function FlowEditor({ workflow, tools, events, runs }: Props) {
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] gap-4">
-        <div className="card relative overflow-hidden">
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4">
+        <div className="card relative h-[60dvh] overflow-hidden lg:h-auto">
           <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
             {(Object.keys(NODE_TYPES) as NodeType[])
               .filter((t) => (t.startsWith("trigger.") ? !hasTrigger : true))

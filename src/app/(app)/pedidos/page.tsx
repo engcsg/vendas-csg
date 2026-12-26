@@ -17,8 +17,8 @@ export default function PedidosPage() {
       {orders.length === 0 ? (
         <Empty title="Nenhum pedido ainda">Os pedidos aparecem aqui quando o marketplace avisa a venda ou na sincronização a cada 15 minutos.</Empty>
       ) : (
-        <div className="card overflow-hidden">
-          <table className="w-full">
+        <div className="card overflow-x-auto">
+          <table className="w-full min-w-[760px]">
             <thead>
               <tr>
                 <th className="th">Pedido</th>

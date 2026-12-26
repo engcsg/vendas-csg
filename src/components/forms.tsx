@@ -46,7 +46,7 @@ export function AttrEditor({ initial }: { initial: Array<{ id: string; value: st
     <div className="flex flex-col gap-2">
       {rows.map((r) => (
         <div key={r.key} className="flex gap-2">
-          <input name="attr_id" defaultValue={r.id} placeholder="ID (ex.: COLOR)" className="input w-48 font-mono uppercase" />
+          <input name="attr_id" defaultValue={r.id} placeholder="ID (ex.: COLOR)" className="input w-28 shrink-0 font-mono uppercase sm:w-48" />
           <input name="attr_value" defaultValue={r.value} placeholder="Valor" className="input" />
           <button type="button" className="btn btn-sm h-9 px-2" aria-label="Remover atributo" onClick={() => setRows(rows.filter((x) => x.key !== r.key))}>
             <X size={14} />

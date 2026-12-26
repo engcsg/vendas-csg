@@ -35,8 +35,8 @@ export default async function ProdutosPage({ searchParams }: PageProps<"/produto
           {!query && "Cadastre o primeiro produto para a IA montar e revisar o anúncio."}
         </Empty>
       ) : (
-        <div className="card overflow-hidden">
-          <table className="w-full">
+        <div className="card overflow-x-auto">
+          <table className="w-full min-w-[760px]">
             <thead>
               <tr>
                 <th className="th">Produto</th>

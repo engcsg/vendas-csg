@@ -70,12 +70,12 @@ export function Empty({ title, children }: { title: string; children?: React.Rea
 
 export function Tabs({ items, current }: { items: Array<{ href: string; label: string; key: string; count?: number }>; current: string }) {
   return (
-    <nav className="mb-4 flex gap-1">
+    <nav className="mb-4 flex gap-1 overflow-x-auto">
       {items.map((t) => (
         <Link
           key={t.key}
           href={t.href}
-          className={`rounded-lg px-3 py-1.5 text-[13px] font-medium ${current === t.key ? "bg-ink text-white" : "text-muted hover:bg-wash hover:text-ink"}`}
+          className={`rounded-lg px-3 py-1.5 text-[13px] font-medium whitespace-nowrap ${current === t.key ? "bg-ink text-white" : "text-muted hover:bg-wash hover:text-ink"}`}
         >
           {t.label}
           {t.count !== undefined && <span className="ml-1.5 opacity-60">{t.count}</span>}

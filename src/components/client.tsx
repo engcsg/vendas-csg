@@ -1,5 +1,6 @@
 "use client";
 
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -75,5 +76,37 @@ export function NavLink({ href, children }: { href: string; children: React.Reac
     >
       {children}
     </Link>
+  );
+}
+
+/** Navegação em telas pequenas: barra no topo e menu que abre por cima da página. */
+export function MobileNav({ brand, children }: { brand: React.ReactNode; children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  // O menu vale só para a página em que foi aberto: ao navegar, fecha sozinho.
+  const open = openAt === pathname;
+  return (
+    <div className="sticky top-0 z-30 lg:hidden">
+      <div className="flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur">
+        {brand}
+        <button
+          type="button"
+          className="-mr-2 flex size-10 cursor-pointer items-center justify-center rounded-lg text-ink hover:bg-wash"
+          aria-label={open ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={open}
+          onClick={() => setOpenAt(open ? null : pathname)}
+        >
+          {open ? <X size={20} /> : <Menu size={20} />}
+        </button>
+      </div>
+      {open && (
+        <>
+          <button type="button" aria-label="Fechar menu" className="fixed inset-0 top-14 bg-ink/20" onClick={() => setOpenAt(null)} />
+          <div className="absolute inset-x-0 top-14 flex max-h-[calc(100dvh-3.5rem)] flex-col overflow-y-auto border-b border-line bg-paper px-3 py-3 shadow-lg [&_a]:py-3 [&_a]:text-[15px] [&_button]:py-3 [&_button]:text-[15px]">
+            {children}
+          </div>
+        </>
+      )}
+    </div>
   );
 }

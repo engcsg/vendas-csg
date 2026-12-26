@@ -38,8 +38,8 @@ export default async function AnunciosPage({ searchParams }: PageProps<"/anuncio
           </Link>
         </Empty>
       ) : (
-        <div className="card overflow-hidden">
-          <table className="w-full">
+        <div className="card overflow-x-auto">
+          <table className="w-full min-w-[760px]">
             <thead>
               <tr>
                 <th className="th">Anúncio</th>

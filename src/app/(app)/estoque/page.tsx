@@ -12,11 +12,11 @@ export default function EstoquePage() {
   return (
     <>
       <PageHeader title="Estoque" description="Um estoque só por produto. Cada mudança vai para todos os anúncios publicados." />
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] items-start gap-6">
         <div className="flex flex-col gap-6">
-          <section className="card overflow-hidden">
+          <section className="card overflow-x-auto">
             <h2 className="px-4 pt-4 pb-2 font-semibold">Saldo por produto</h2>
-            <table className="w-full">
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr>
                   <th className="th">Produto</th>
@@ -48,9 +48,9 @@ export default function EstoquePage() {
               </tbody>
             </table>
           </section>
-          <section className="card overflow-hidden">
+          <section className="card overflow-x-auto">
             <h2 className="px-4 pt-4 pb-2 font-semibold">Movimentações</h2>
-            <table className="w-full">
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr>
                   <th className="th">Data</th>

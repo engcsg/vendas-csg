@@ -52,7 +52,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/">) {
         items={[7, 30, 90].map((d) => ({ key: String(d), label: `${d} dias`, href: d === 30 ? "/" : `/?dias=${d}` }))}
       />
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Kpi label="Faturamento" value={money(s.revenue)}>
           <Delta now={s.revenue} before={s.previous.revenue} />
         </Kpi>
@@ -67,7 +67,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/">) {
         </Kpi>
       </div>
 
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_340px] gap-4">
+      <div className="mt-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4">
         <section className="card p-5">
           <h2 className="mb-3 font-semibold">Faturamento por dia</h2>
           {s.orders === 0 ? <p className="py-16 text-center text-muted">Sem vendas pagas neste período.</p> : <RevenueChart data={s.by_day} />}
@@ -94,8 +94,8 @@ export default async function PainelPage({ searchParams }: PageProps<"/">) {
         </section>
       </div>
 
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_340px] gap-4">
-        <section className="card overflow-hidden">
+      <div className="mt-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4">
+        <section className="card overflow-x-auto">
           <div className="flex items-center justify-between px-5 pt-4 pb-2">
             <h2 className="font-semibold">Últimos pedidos</h2>
             <Link href="/pedidos" className="text-xs text-muted hover:text-ink">

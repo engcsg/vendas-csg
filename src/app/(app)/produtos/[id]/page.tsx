@@ -23,7 +23,7 @@ export default async function ProdutoPage({ params }: PageProps<"/produtos/[id]"
           {archived ? "Reativar produto" : "Arquivar"}
         </ActionButton>
       </PageHeader>
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] items-start gap-6">
         <ProductForm product={product} />
         <aside className="flex flex-col gap-5">
           <section className="card p-5">
