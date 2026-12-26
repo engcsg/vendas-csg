@@ -11,12 +11,14 @@ export async function GET(req: NextRequest) {
   const state = req.nextUrl.searchParams.get("state");
   const jar = await cookies();
   const expected = jar.get("meli_oauth_state")?.value;
+  const verifier = jar.get("meli_oauth_verifier")?.value;
   jar.delete("meli_oauth_state");
+  jar.delete("meli_oauth_verifier");
   if (!code) return back(req.nextUrl.searchParams.get("error_description") || "O Mercado Livre não autorizou a conexão.");
   // O state amarra o retorno ao pedido que saiu deste navegador (proteção contra CSRF).
-  if (!state || !expected || state !== expected) return back("Retorno do Mercado Livre inválido. Tente conectar de novo.");
+  if (!state || !expected || state !== expected || !verifier) return back("Retorno do Mercado Livre inválido. Tente conectar de novo.");
   try {
-    const token = await exchangeCode(code);
+    const token = await exchangeCode(code, verifier);
     const me = await meliMe(token.access_token);
     upsertAccount({
       marketplace: "mercadolivre",

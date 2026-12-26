@@ -1,9 +1,7 @@
 # syntax=docker/dockerfile:1
-FROM node:22-bookworm-slim AS deps
+# Imagem completa: já traz python, make e g++, que o better-sqlite3 usa para compilar.
+FROM node:22-bookworm AS deps
 WORKDIR /app
-# Ferramentas para compilar o better-sqlite3 caso não exista binário pronto
-RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
-  && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 RUN npm ci
 

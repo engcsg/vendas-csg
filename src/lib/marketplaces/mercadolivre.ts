@@ -1,7 +1,8 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "../config";
-import { setAccountStatus, updateAccountTokens, type OrderInput } from "../store";
+import { getAccount, setAccountStatus, updateAccountTokens, type OrderInput } from "../store";
 import type { Account } from "../types";
 import { MarketplaceError, type MarketplaceAdapter, type PublishPayload } from "./types";
 
@@ -13,12 +14,21 @@ export function meliRedirectUri() {
   return `${config.appUrl}/api/oauth/mercadolivre/callback`;
 }
 
-export function meliAuthUrl(state: string) {
+/** Par PKCE (S256). O Mercado Livre exige quando o aplicativo tem PKCE ligado e aceita nos demais. */
+export function newPkce() {
+  const verifier = crypto.randomBytes(48).toString("base64url");
+  const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
+  return { verifier, challenge };
+}
+
+export function meliAuthUrl(state: string, codeChallenge: string) {
   const q = new URLSearchParams({
     response_type: "code",
     client_id: config.meliAppId,
     redirect_uri: meliRedirectUri(),
     state,
+    code_challenge: codeChallenge,
+    code_challenge_method: "S256",
   });
   return `${AUTH}?${q}`;
 }
@@ -36,12 +46,34 @@ async function tokenRequest(params: Record<string, string>): Promise<TokenRespon
   return body as TokenResponse;
 }
 
-export function exchangeCode(code: string) {
-  return tokenRequest({ grant_type: "authorization_code", code, redirect_uri: meliRedirectUri() });
+export function exchangeCode(code: string, codeVerifier: string) {
+  return tokenRequest({ grant_type: "authorization_code", code, redirect_uri: meliRedirectUri(), code_verifier: codeVerifier });
 }
 
+/**
+ * O refresh token do Mercado Livre vale uma única vez: cada renovação devolve
+ * outro. Por isso só uma renovação roda por conta de cada vez, e ela parte
+ * sempre dos tokens que estão no banco.
+ */
+const refreshing = new Map<number, Promise<string>>();
+
 async function accessToken(account: Account): Promise<string> {
+  const stored = getAccount(account.id);
+  if (stored) {
+    account.access_token = stored.access_token;
+    account.refresh_token = stored.refresh_token;
+    account.expires_at = stored.expires_at;
+  }
   if (account.expires_at - 300_000 > Date.now()) return account.access_token;
+  let pending = refreshing.get(account.id);
+  if (!pending) {
+    pending = refreshToken(account).finally(() => refreshing.delete(account.id));
+    refreshing.set(account.id, pending);
+  }
+  return pending;
+}
+
+async function refreshToken(account: Account): Promise<string> {
   try {
     const t = await tokenRequest({ grant_type: "refresh_token", refresh_token: account.refresh_token });
     const expiresAt = Date.now() + t.expires_in * 1000;
@@ -277,8 +309,10 @@ export const mercadolivre: MarketplaceAdapter = {
     const body: Record<string, unknown> = {};
     if (u.stock !== undefined) body.available_quantity = u.stock;
     if (u.price_cents !== undefined) body.price = u.price_cents / 100;
-    if (u.status) body.status = u.status;
-    await meli(account, "PUT", `/items/${encodeURIComponent(externalId)}`, body);
+    const url = `/items/${encodeURIComponent(externalId)}`;
+    // Estoque e preço vão antes do status: um anúncio sem estoque não reativa.
+    if (Object.keys(body).length) await meli(account, "PUT", url, body);
+    if (u.status) await meli(account, "PUT", url, { status: u.status });
   },
 
   async fetchOrders(account, since) {
@@ -286,7 +320,7 @@ export const mercadolivre: MarketplaceAdapter = {
     for (let offset = 0; offset < 500; offset += 50) {
       const q = new URLSearchParams({
         seller: account.external_user_id,
-        "order.date_created.from": since.toISOString(),
+        "order.date_created.from": since.toISOString().replace("Z", "-00:00"),
         sort: "date_desc",
         limit: "50",
         offset: String(offset),
