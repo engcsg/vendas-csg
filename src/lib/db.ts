@@ -1,5 +1,6 @@
 import Database from "better-sqlite3";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { config } from "./config";
 import { seed } from "./seed";
@@ -176,12 +177,51 @@ const MIGRATIONS: string[] = [
   `,
 ];
 
+type BunStatement = { run(...p: unknown[]): unknown; get(...p: unknown[]): unknown; all(...p: unknown[]): unknown[] };
+type BunDatabase = {
+  prepare(sql: string): BunStatement;
+  exec(sql: string): void;
+  transaction<T extends (...a: never[]) => unknown>(fn: T): T;
+  close(): void;
+};
+
+/**
+ * No Bun o banco usa o SQLite embutido (bun:sqlite), que dispensa compilar o
+ * better-sqlite3. Esta casca expõe só o que o app usa, com o mesmo contrato:
+ * parâmetros nomeados sem prefixo e `get` devolvendo undefined quando não acha.
+ */
+function openBun(file: string): Database.Database {
+  const { Database: BunSqlite } = createRequire(path.join(process.cwd(), "x.js"))("bun:sqlite") as {
+    Database: new (file: string, options: { create: boolean; strict: boolean }) => BunDatabase;
+  };
+  const raw = new BunSqlite(file, { create: true, strict: true });
+  const wrapped = {
+    prepare(sql: string) {
+      const st = raw.prepare(sql);
+      return {
+        run: (...p: unknown[]) => st.run(...p),
+        get: (...p: unknown[]) => st.get(...p) ?? undefined,
+        all: (...p: unknown[]) => st.all(...p),
+      };
+    },
+    exec: (sql: string) => raw.exec(sql),
+    pragma(sql: string, options?: { simple?: boolean }) {
+      if (!options?.simple) return raw.exec(`PRAGMA ${sql}`);
+      const row = raw.prepare(`PRAGMA ${sql}`).get() as Record<string, unknown> | null;
+      return row ? Object.values(row)[0] : undefined;
+    },
+    transaction: <T extends (...a: never[]) => unknown>(fn: T) => raw.transaction(fn),
+    close: () => raw.close(),
+  };
+  return wrapped as unknown as Database.Database;
+}
+
 type G = typeof globalThis & { __vendasDb?: Database.Database };
 
 function open(): Database.Database {
   const file = process.env.DB_FILE || path.join(config.dataDir, "vendas.db");
   if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
-  const db = new Database(file);
+  const db = process.versions.bun ? openBun(file) : new Database(file);
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   db.pragma("busy_timeout = 5000");

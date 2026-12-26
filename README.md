@@ -22,46 +22,43 @@ Um anúncio com bloqueio na revisão nunca é publicado pelo agente.
 
 ## Rodar na VPS
 
-O app é um único processo Node com um arquivo SQLite. Em uso normal ocupa cerca de 100 MB de memória. Roda direto no sistema com systemd, sem contêiner.
+O app é um único processo com um arquivo SQLite, sem contêiner. Roda com **Bun** ou com **Node.js 22**. No Bun o banco usa o SQLite embutido (`bun:sqlite`), então não há nada para compilar.
 
-Requisitos: Ubuntu ou Debian, Node.js 22, e um domínio apontando para o IP da VPS (portas 80 e 443 abertas).
+Requisitos: Ubuntu ou Debian, Bun (1.5 ou mais novo), Caddy e um domínio apontando para o IP da VPS.
 
 ```bash
-# 1. Dependências do sistema (Node 22, compilador para o SQLite e o Caddy para o HTTPS)
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash -
-sudo apt-get install -y nodejs build-essential python3 git caddy
-
-# 2. Usuário do serviço e código
+# 1. Usuário do serviço e código
 sudo useradd --system --home /opt/vendas-csg --shell /usr/sbin/nologin vendas
 sudo git clone https://github.com/engcsg/vendas-csg.git /opt/vendas-csg
 sudo chown -R vendas:vendas /opt/vendas-csg
 cd /opt/vendas-csg
 
-# 3. Configuração
+# 2. Configuração
 sudo -u vendas cp .env.example .env
 sudo -u vendas nano .env          # preencha os valores (veja abaixo)
 sudo chmod 600 .env
 
-# 4. Build
-sudo -u vendas npm ci
-sudo -u vendas npm run build
+# 3. Build (o Bun precisa estar em um caminho que o usuário "vendas" alcance, como /usr/local/bin)
+sudo -u vendas bun install --frozen-lockfile
+sudo -u vendas bun --bun run build
 
-# 5. Serviço
+# 4. Serviço (confira o caminho do Bun em ExecStart)
 sudo cp deploy/vendas-csg.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now vendas-csg
 
-# 6. HTTPS: troque o domínio em deploy/Caddyfile e instale
-sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
+# 5. HTTPS: acrescente o bloco de deploy/Caddyfile ao seu /etc/caddy/Caddyfile, com o seu domínio
 sudo systemctl reload caddy
 ```
 
-O Caddy emite o certificado HTTPS sozinho. Se você já usa nginx, basta um `proxy_pass http://127.0.0.1:3000` no lugar dele.
-
 - **Dados**: banco e imagens ficam em `/var/lib/vendas-csg` (o `DATA_DIR` do `.env`). Use sempre um caminho absoluto fora da pasta do código.
 - **Logs**: `journalctl -u vendas-csg -f`
-- **Atualizar**: `cd /opt/vendas-csg && sudo -u vendas git pull && sudo -u vendas npm ci && sudo -u vendas npm run build && sudo systemctl restart vendas-csg`
+- **Atualizar**: `cd /opt/vendas-csg && sudo -u vendas git pull && sudo -u vendas bun install --frozen-lockfile && sudo -u vendas bun --bun run build && sudo systemctl restart vendas-csg`
 - **Backup**: copie `/var/lib/vendas-csg` (arquivo `vendas.db` e a pasta `uploads`).
+
+**Com Node.js no lugar do Bun**: instale Node 22, `build-essential` e `python3` (o `better-sqlite3` é compilado), troque os comandos do passo 3 por `npm ci` e `npm run build` e use `/usr/bin/node` no `ExecStart` do serviço.
+
+Sobre desempenho: nos testes deste projeto o Bun e o Node ficaram parecidos, com o Node usando um pouco menos de memória (cerca de 160 MB contra 180 MB depois do mesmo roteiro de uso). A vantagem do Bun aqui é a instalação mais simples e rápida.
 
 ### Alternativa com Docker (opcional)
 

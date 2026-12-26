@@ -14,7 +14,8 @@ EnvironmentFile=/opt/vendas-csg/.env
 Environment=NODE_ENV=production
 Environment=HOSTNAME=127.0.0.1
 Environment=PORT=3000
-ExecStart=/usr/bin/node .next/standalone/server.js
+# Ajuste o caminho do Bun se for outro (veja `which bun`). Com Node: /usr/bin/node
+ExecStart=/usr/local/bin/bun .next/standalone/server.js
 Restart=always
 RestartSec=3
 # Cria /var/lib/vendas-csg (banco e imagens) com dono "vendas"
