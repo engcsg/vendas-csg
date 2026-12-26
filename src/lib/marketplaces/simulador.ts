@@ -64,4 +64,16 @@ export const simulador: MarketplaceAdapter = {
   async fetchOrders() {
     return [];
   },
+  // Três anúncios "já existentes" na loja de teste, para experimentar a importação.
+  async listRemoteListings() {
+    const base = { permalink: "", category_id: "SIM-CASA", listing_type: "classico", condition: "new" as const, gtin: "", warranty: "90 dias", picture_urls: [], has_variations: false };
+    return [
+      { ...base, external_id: "SIM-LOJA-001", title: "Luminária de Mesa LED Articulada", status: "active", price_cents: 12990, stock: 14, sku: "LOJA-LUM-01", attributes: [{ id: "BRAND", value: "Lumi" }, { id: "MODEL", value: "Flex" }] },
+      { ...base, external_id: "SIM-LOJA-002", title: "Jogo de Panelas Antiaderente 5 Peças", status: "paused", price_cents: 24900, stock: 0, sku: "", attributes: [{ id: "BRAND", value: "Cozinha+" }, { id: "MODEL", value: "P5" }] },
+      { ...base, external_id: "SIM-LOJA-003", title: "Camiseta Básica Algodão (várias cores)", category_id: "SIM-MODA", status: "active", price_cents: 4990, stock: 30, sku: "LOJA-CAM", attributes: [], has_variations: true },
+    ];
+  },
+  async fetchRemoteDescription(_account, externalId) {
+    return `Descrição do anúncio ${externalId} que já estava na loja de teste.`;
+  },
 };

@@ -113,3 +113,55 @@ test("pedido parcialmente pago fica pendente e cancelado vira cancelado", async 
   fakeMeli(() => order("cancelled"));
   assert.equal((await mercadolivre.fetchOrder!(acc, "77"))!.status, "cancelled");
 });
+
+test("importa anúncios existentes: busca ativos e pausados e lê em lotes", async () => {
+  const acc = account(Date.now() + 3600_000);
+  const item = (id: string, extra: object = {}) => ({
+    code: 200,
+    body: {
+      id,
+      title: `Produto ${id}`,
+      permalink: `https://produto.mercadolivre.com.br/${id}`,
+      status: "active",
+      category_id: "MLB1",
+      listing_type_id: "gold_special",
+      price: 59.9,
+      available_quantity: 7,
+      condition: "new",
+      attributes: [
+        { id: "BRAND", name: "Marca", value_name: "Acme" },
+        { id: "SELLER_SKU", value_name: `SKU-${id}` },
+        { id: "GTIN", value_name: "789" },
+        { id: "COLOR", value_name: null },
+      ],
+      sale_terms: [{ id: "WARRANTY_TIME", value_name: "90 dias" }],
+      pictures: [{ secure_url: "https://http2.mlstatic.com/a.jpg" }],
+      ...extra,
+    },
+  });
+  const calls = fakeMeli((c) => {
+    const url = new URL(c.url);
+    if (url.pathname.endsWith("/items/search")) {
+      if (url.searchParams.get("scroll_id")) return { results: [] };
+      return url.searchParams.get("status") === "active" ? { results: ["MLB1", "MLB2"], scroll_id: "s1" } : { results: ["MLB3"], scroll_id: "s2" };
+    }
+    if (url.pathname === "/items") return [item("MLB1"), item("MLB2", { variations: [{ id: 1 }] }), item("MLB3", { status: "paused", available_quantity: 0 })];
+    return {};
+  });
+  const rows = await mercadolivre.listRemoteListings!(acc);
+  assert.equal(calls.filter((c) => c.url.includes("/users/999/items/search")).length, 4);
+  assert.match(calls.find((c) => c.url.includes("/items?ids="))!.url, /ids=MLB1,MLB2,MLB3/);
+  assert.deepEqual(
+    rows.map((r) => [r.external_id, r.status, r.sku, r.stock, r.has_variations]),
+    [
+      ["MLB1", "active", "SKU-MLB1", 7, false],
+      ["MLB2", "active", "SKU-MLB2", 7, true],
+      ["MLB3", "paused", "SKU-MLB3", 0, false],
+    ],
+  );
+  assert.equal(rows[0].price_cents, 5990);
+  assert.equal(rows[0].gtin, "789");
+  assert.equal(rows[0].warranty, "90 dias");
+  assert.deepEqual(rows[0].attributes, [{ id: "BRAND", name: "Marca", value: "Acme" }]);
+  assert.deepEqual(rows[0].picture_urls, ["https://http2.mlstatic.com/a.jpg"]);
+});

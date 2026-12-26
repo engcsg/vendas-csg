@@ -17,6 +17,7 @@ export const TOOL_LABELS: Record<string, string> = {
   set_listing_state: "Mudou a situação do anúncio",
   start_listing_flow: "Iniciou o fluxo de anúncio",
   sync_orders: "Sincronizou os pedidos",
+  import_listings: "Importou anúncios do marketplace",
   list_orders: "Consultou os pedidos",
   sales_summary: "Calculou o resumo de vendas",
   memory_save: "Guardou na memória",

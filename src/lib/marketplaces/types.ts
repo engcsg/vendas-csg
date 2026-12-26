@@ -38,6 +38,26 @@ export type PublishPayload = {
 
 export type PublishResult = { external_id: string; permalink: string; status: "active" | "paused" };
 
+/** Anúncio que já existe na conta do marketplace, lido para importação. */
+export type RemoteListing = {
+  external_id: string;
+  title: string;
+  permalink: string;
+  status: "active" | "paused" | "closed";
+  category_id: string;
+  listing_type: string;
+  price_cents: number;
+  stock: number;
+  sku: string;
+  condition: "new" | "used";
+  gtin: string;
+  warranty: string;
+  attributes: Attr[];
+  picture_urls: string[];
+  /** Anúncios com variações têm estoque por variação, que o app ainda não controla. */
+  has_variations: boolean;
+};
+
 export type ListingUpdate = { stock?: number; price_cents?: number; status?: "active" | "paused" | "closed" };
 
 /**
@@ -55,6 +75,9 @@ export interface MarketplaceAdapter {
   update(account: Account, externalId: string, update: ListingUpdate): Promise<void>;
   fetchOrders(account: Account, since: Date): Promise<OrderInput[]>;
   fetchOrder?(account: Account, externalOrderId: string): Promise<OrderInput | null>;
+  /** Lista os anúncios ativos e pausados que já existem na conta (para importação). */
+  listRemoteListings?(account: Account): Promise<RemoteListing[]>;
+  fetchRemoteDescription?(account: Account, externalId: string): Promise<string>;
 }
 
 export class MarketplaceError extends Error {

@@ -1,4 +1,4 @@
-import { disconnectAccountAction, enableSimulatorAction, setAutonomyAction, syncOrdersAction } from "@/app/actions";
+import { disconnectAccountAction, enableSimulatorAction, importListingsAction, setAutonomyAction, syncOrdersAction } from "@/app/actions";
 import { ActionButton } from "@/components/client";
 import { Badge, PageHeader } from "@/components/ui";
 import { config } from "@/lib/config";
@@ -77,9 +77,19 @@ export default async function ConfigPage({ searchParams }: PageProps<"/configura
                     <span className="text-muted">{a.nickname}</span>
                     <Badge tone={a.status === "connected" ? "good" : "bad"}>{a.status === "connected" ? "Conectada" : "Expirada: reconecte"}</Badge>
                   </span>
+                  <span className="flex flex-wrap items-start gap-2">
+                  <ActionButton
+                    action={importListingsAction.bind(null, a.id)}
+                    className="btn btn-sm"
+                    pendingLabel="Importando…"
+                    confirm="Importar os anúncios ativos e pausados desta conta? Cada um vira um produto no app (ou é vinculado pelo SKU). Nada é alterado no marketplace."
+                  >
+                    Importar anúncios
+                  </ActionButton>
                   <ActionButton action={disconnectAccountAction.bind(null, a.id)} className="btn btn-sm btn-danger" confirm="Desconectar esta conta? Os anúncios continuam no marketplace, mas o app para de sincronizar.">
                     Desconectar
                   </ActionButton>
+                  </span>
                 </li>
               ))}
             </ul>

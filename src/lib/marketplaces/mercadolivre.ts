@@ -4,7 +4,7 @@ import path from "node:path";
 import { config } from "../config";
 import { getAccount, setAccountStatus, updateAccountTokens, type OrderInput } from "../store";
 import type { Account } from "../types";
-import { MarketplaceError, type MarketplaceAdapter, type PublishPayload } from "./types";
+import { MarketplaceError, type MarketplaceAdapter, type PublishPayload, type RemoteListing } from "./types";
 
 const API = "https://api.mercadolibre.com";
 const AUTH = "https://auth.mercadolivre.com.br/authorization";
@@ -220,6 +220,47 @@ function mapOrder(account: Account, o: MeliOrder): OrderInput {
   };
 }
 
+type MeliItem = {
+  id: string;
+  title?: string;
+  family_name?: string;
+  permalink?: string;
+  status?: string;
+  category_id?: string;
+  listing_type_id?: string;
+  price?: number;
+  available_quantity?: number;
+  condition?: string;
+  seller_custom_field?: string | null;
+  attributes?: Array<{ id: string; name?: string; value_name?: string | null }>;
+  sale_terms?: Array<{ id: string; value_name?: string | null }>;
+  pictures?: Array<{ secure_url?: string; url?: string }>;
+  variations?: unknown[];
+};
+
+function mapItem(i: MeliItem): RemoteListing {
+  const attrs = (i.attributes ?? []).filter((a) => a.value_name);
+  const attr = (id: string) => attrs.find((a) => a.id === id)?.value_name ?? "";
+  const term = (id: string) => i.sale_terms?.find((t) => t.id === id)?.value_name ?? "";
+  return {
+    external_id: i.id,
+    title: i.title || i.family_name || "",
+    permalink: i.permalink ?? "",
+    status: i.status === "active" ? "active" : i.status === "paused" ? "paused" : "closed",
+    category_id: i.category_id ?? "",
+    listing_type: i.listing_type_id ?? "",
+    price_cents: Math.round((i.price ?? 0) * 100),
+    stock: i.available_quantity ?? 0,
+    sku: attr("SELLER_SKU") || i.seller_custom_field || "",
+    condition: i.condition === "used" ? "used" : "new",
+    gtin: attr("GTIN"),
+    warranty: term("WARRANTY_TIME"),
+    attributes: attrs.filter((a) => a.id !== "SELLER_SKU" && a.id !== "GTIN").map((a) => ({ id: a.id, name: a.name, value: a.value_name! })),
+    picture_urls: (i.pictures ?? []).map((p) => p.secure_url || p.url || "").filter(Boolean),
+    has_variations: (i.variations?.length ?? 0) > 0,
+  };
+}
+
 export const mercadolivre: MarketplaceAdapter = {
   id: "mercadolivre",
   name: "Mercado Livre",
@@ -330,6 +371,39 @@ export const mercadolivre: MarketplaceAdapter = {
       if (page.results.length < 50) break;
     }
     return out;
+  },
+
+  async listRemoteListings(account) {
+    const ids: string[] = [];
+    for (const status of ["active", "paused"]) {
+      let scroll = "";
+      // Modo "scan": percorre todos os anúncios da conta, sem o limite de 1000 da paginação comum.
+      for (let page = 0; page < 200; page++) {
+        const q = new URLSearchParams({ search_type: "scan", status, limit: "100" });
+        if (scroll) q.set("scroll_id", scroll);
+        const res = await meli<{ results?: string[]; scroll_id?: string }>(
+          account,
+          "GET",
+          `/users/${encodeURIComponent(account.external_user_id)}/items/search?${q}`,
+        );
+        if (!res.results?.length) break;
+        ids.push(...res.results);
+        if (!res.scroll_id) break;
+        scroll = res.scroll_id;
+      }
+    }
+    const out: RemoteListing[] = [];
+    const unique = [...new Set(ids)];
+    for (let i = 0; i < unique.length; i += 20) {
+      const rows = await meli<Array<{ code: number; body: MeliItem }>>(account, "GET", `/items?ids=${unique.slice(i, i + 20).join(",")}`);
+      for (const r of rows) if (r.code === 200 && r.body?.id) out.push(mapItem(r.body));
+    }
+    return out;
+  },
+
+  async fetchRemoteDescription(account, externalId) {
+    const d = await meli<{ plain_text?: string }>(account, "GET", `/items/${encodeURIComponent(externalId)}/description`);
+    return d?.plain_text ?? "";
   },
 
   async fetchOrder(account, externalOrderId) {

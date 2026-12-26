@@ -91,6 +91,35 @@ export function createProduct(input: ProductInput): Product {
   return product;
 }
 
+/**
+ * Cria um produto que veio de um anúncio já existente no marketplace. Difere
+ * do cadastro normal: não dispara o evento "produto cadastrado" (para não
+ * acionar fluxos que criariam outro anúncio) nem reenvia o estoque ao marketplace.
+ */
+export function createImportedProduct(input: ProductInput, source: string): Product {
+  const sku = input.sku?.trim() || nextSku();
+  const stock = Math.max(0, input.stock ?? 0);
+  const data: Record<string, unknown> = { ...input, sku, stock, attributes_json: JSON.stringify(input.attributes ?? []) };
+  const cols = [...PRODUCT_COLS.filter((c) => data[c] !== undefined), "stock", "attributes_json"];
+  const tx = db().transaction(() => {
+    const info = db()
+      .prepare(`INSERT INTO products (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`)
+      .run(...cols.map((c) => data[c]));
+    const id = Number(info.lastInsertRowid);
+    if (stock) {
+      db()
+        .prepare("INSERT INTO stock_movements (product_id, delta, balance, reason, ref) VALUES (?, ?, ?, ?, ?)")
+        .run(id, stock, stock, "Estoque importado do anúncio", source);
+    }
+    return id;
+  });
+  return getProduct(tx())!;
+}
+
+export function setProductDescription(id: number, description: string) {
+  db().prepare("UPDATE products SET description = ?, updated_at = datetime('now') WHERE id = ? AND description = ''").run(description, id);
+}
+
 export function updateProduct(id: number, input: ProductInput): Product {
   const current = getProduct(id);
   if (!current) throw new Error("Produto não encontrado.");
@@ -303,6 +332,25 @@ export type ListingDraft = {
   price_cents?: number;
   attributes?: Attr[];
 };
+
+/** Registra no app um anúncio que já está publicado no marketplace. */
+export function createImportedListing(
+  productId: number,
+  accountId: number,
+  l: { marketplace: string; external_id: string; permalink: string; status: "active" | "paused"; title: string; category_id: string; listing_type: string; price_cents: number; attributes: Attr[] },
+): Listing {
+  const info = db()
+    .prepare(
+      `INSERT INTO listings (product_id, marketplace, account_id, status, title, category_id, listing_type, price_cents, attributes_json, external_id, permalink, published_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+    )
+    .run(productId, l.marketplace, accountId, l.status, l.title, l.category_id, l.listing_type, l.price_cents, JSON.stringify(l.attributes), l.external_id, l.permalink);
+  return getListing(Number(info.lastInsertRowid))!;
+}
+
+export function setListingDescription(id: number, description: string) {
+  db().prepare("UPDATE listings SET description = ? WHERE id = ? AND description = ''").run(description, id);
+}
 
 /** Cria ou atualiza o rascunho do anúncio. Mudar o conteúdo invalida revisão e aprovação anteriores. */
 export function saveListingDraft(productId: number, marketplace: string, draft: ListingDraft): Listing {

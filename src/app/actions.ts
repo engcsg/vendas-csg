@@ -11,6 +11,7 @@ import { db, setSetting } from "@/lib/db";
 import { parseMoney } from "@/lib/format";
 import { MARKETPLACES } from "@/lib/marketplaces";
 import { approveListing, changeListingState, publishListing, simulateSale, syncOrders, uploadsDir } from "@/lib/services/listings";
+import { importListings, summarize } from "@/lib/services/import";
 import {
   addImage,
   adjustStock,
@@ -180,6 +181,15 @@ export async function simulateSaleAction(listingId: number) {
   return act(() => {
     simulateSale(listingId, 1);
     return { message: "Venda simulada. Veja em Pedidos." };
+  });
+}
+
+export async function importListingsAction(accountId: number) {
+  return act(async () => {
+    const r = await importListings(accountId);
+    if (!r.total) return { message: "Nenhum anúncio ativo ou pausado encontrado na conta." };
+    const reasons = r.skipped.slice(0, 3).map((s) => `${s.title}: ${s.reason}`);
+    return { message: [summarize(r), ...reasons].join(" ") };
   });
 }
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { db } from "../db";
 import { logActivity } from "../events";
 import { MARKETPLACES, connected } from "../marketplaces";
+import { importListings } from "../services/import";
 import { changeListingState, publishListing, syncOrders, validateListing, autonomy } from "../services/listings";
 import {
   adjustStock,
@@ -256,6 +257,18 @@ export const TOOLS: ToolDef<z.ZodType>[] = [
     run: async (i) => {
       const { startListingFlow } = await import("./tasks");
       return startListingFlow(i.product_id, i.marketplace, { publish: Boolean(i.publish) });
+    },
+  }),
+  tool({
+    name: "import_listings",
+    description:
+      "Importa para o app os anúncios ativos e pausados que já existem na conta do marketplace, criando os produtos (ou vinculando pelo SKU). Não duplica o que já foi importado. Use só quando o usuário pedir.",
+    schema: z.object({ marketplace }),
+    run: async (i) => {
+      const account = listAccounts(i.marketplace).find((a) => a.status === "connected");
+      if (!account) throw new Error("Nenhuma conta conectada nesse marketplace.");
+      const r = await importListings(account.id);
+      return { ...r, skipped: r.skipped.slice(0, 30) };
     },
   }),
   tool({

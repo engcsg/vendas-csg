@@ -6,6 +6,7 @@ Sistema web para cadastrar produtos e deixar a gestão de vendas em marketplaces
 
 - **Produtos**: cadastro com fotos, preço, custo, estoque, estoque mínimo e características.
 - **Anúncios**: um rascunho por produto e marketplace. O agente monta título, categoria, atributos e descrição, revisa tudo e publica.
+- **Importação**: em Configurações, o botão **Importar anúncios** traz os anúncios ativos e pausados que já existem na conta. Cada um vira um produto (ou é vinculado pelo SKU a um produto já cadastrado). Pode rodar de novo sem duplicar. Anúncios com variações ficam de fora por enquanto.
 - **Estoque central**: toda venda, cancelamento ou ajuste passa por um único ponto e é replicado nos anúncios. Estoque zerado pausa o anúncio; reposição reativa.
 - **Pedidos e painel de vendas**: faturamento, pedidos pagos, ticket médio, lucro estimado, mais vendidos e o que precisa de atenção.
 - **Agente de IA**: conversa com acesso às ferramentas do sistema, memória permanente, skills (procedimentos que ele mesmo pode escrever) e tarefas em segundo plano.

@@ -32,7 +32,11 @@ export default async function AnunciosPage({ searchParams }: PageProps<"/anuncio
       />
       {rows.length === 0 ? (
         <Empty title="Nenhum anúncio aqui">
-          Abra um produto e use “Montar e revisar com IA” para criar o primeiro.{" "}
+          Abra um produto e use “Montar e revisar com IA” para criar o primeiro. Para trazer os anúncios que já existem na sua conta, use “Importar anúncios” em{" "}
+          <Link href="/configuracoes" className="underline">
+            Configurações
+          </Link>
+          .{" "}
           <Link href="/produtos" className="underline">
             Ver produtos
           </Link>
