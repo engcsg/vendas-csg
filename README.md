@@ -20,29 +20,57 @@ Em **Configurações** você escolhe como o agente publica:
 
 Um anúncio com bloqueio na revisão nunca é publicado pelo agente.
 
-## Rodar na VPS (Docker)
+## Rodar na VPS
 
-Requisitos: uma VPS com Docker e Docker Compose, e um domínio apontando para o IP dela (portas 80 e 443 abertas).
+O app é um único processo Node com um arquivo SQLite. Em uso normal ocupa cerca de 100 MB de memória. Roda direto no sistema com systemd, sem contêiner.
+
+Requisitos: Ubuntu ou Debian, Node.js 22, e um domínio apontando para o IP da VPS (portas 80 e 443 abertas).
 
 ```bash
-git clone https://github.com/engcsg/vendas-csg.git
-cd vendas-csg
-cp .env.example .env
-nano .env                      # preencha os valores (veja abaixo)
-docker compose up -d --build
+# 1. Dependências do sistema (Node 22, compilador para o SQLite e o Caddy para o HTTPS)
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash -
+sudo apt-get install -y nodejs build-essential python3 git caddy
+
+# 2. Usuário do serviço e código
+sudo useradd --system --home /opt/vendas-csg --shell /usr/sbin/nologin vendas
+sudo git clone https://github.com/engcsg/vendas-csg.git /opt/vendas-csg
+sudo chown -R vendas:vendas /opt/vendas-csg
+cd /opt/vendas-csg
+
+# 3. Configuração
+sudo -u vendas cp .env.example .env
+sudo -u vendas nano .env          # preencha os valores (veja abaixo)
+sudo chmod 600 .env
+
+# 4. Build
+sudo -u vendas npm ci
+sudo -u vendas npm run build
+
+# 5. Serviço
+sudo cp deploy/vendas-csg.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now vendas-csg
+
+# 6. HTTPS: troque o domínio em deploy/Caddyfile e instale
+sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
+sudo systemctl reload caddy
 ```
 
-O Caddy emite o certificado HTTPS sozinho. Os dados (banco SQLite e imagens) ficam no volume `dados`.
+O Caddy emite o certificado HTTPS sozinho. Se você já usa nginx, basta um `proxy_pass http://127.0.0.1:3000` no lugar dele.
 
-Atualizar: `git pull && docker compose up -d --build`.
+- **Dados**: banco e imagens ficam em `/var/lib/vendas-csg` (o `DATA_DIR` do `.env`). Use sempre um caminho absoluto fora da pasta do código.
+- **Logs**: `journalctl -u vendas-csg -f`
+- **Atualizar**: `cd /opt/vendas-csg && sudo -u vendas git pull && sudo -u vendas npm ci && sudo -u vendas npm run build && sudo systemctl restart vendas-csg`
+- **Backup**: copie `/var/lib/vendas-csg` (arquivo `vendas.db` e a pasta `uploads`).
 
-Backup: copie o conteúdo do volume `dados` (arquivo `vendas.db` e a pasta `uploads`).
+### Alternativa com Docker (opcional)
+
+Quem preferir contêiner pode usar o `Dockerfile` e o `docker-compose.yml` do repositório: preencha o `.env` (incluindo `APP_DOMAIN`) e rode `docker compose up -d --build`. Os dados ficam no volume `dados`.
 
 ### Variáveis do `.env`
 
 | Variável | Para que serve |
 |---|---|
-| `APP_DOMAIN` | Domínio da VPS, sem `https://`. |
 | `APP_URL` | URL pública completa, por exemplo `https://vendas.seudominio.com.br`. |
 | `ADMIN_PASSWORD` | Senha de entrada no painel. |
 | `SESSION_SECRET` | Segredo da sessão. Gere com `openssl rand -hex 32`. |
@@ -50,6 +78,8 @@ Backup: copie o conteúdo do volume `dados` (arquivo `vendas.db` e a pasta `uplo
 | `AI_MODEL` | Modelo do agente. Padrão `claude-fable-5-2`. |
 | `AI_EFFORT` | Esforço de raciocínio: `low`, `medium`, `high` (padrão), `xhigh` ou `max`. |
 | `MELI_APP_ID` / `MELI_CLIENT_SECRET` | Credenciais do seu aplicativo no Mercado Livre. |
+| `DATA_DIR` | Pasta do banco e das imagens. Na VPS: `/var/lib/vendas-csg`. |
+| `APP_DOMAIN` | Só no Docker Compose: domínio da VPS, sem `https://`. |
 
 Sobre o modelo: o `claude-fable-5-2` exige retenção de dados de 30 dias na conta da Anthropic (não funciona com retenção zero). O app pede o fallback automático do servidor, então quando o Fable recusa um pedido outro modelo Claude responde no lugar.
 
@@ -60,7 +90,7 @@ Sobre o modelo: o `claude-fable-5-2` exige retenção de dados de 30 dias na con
    - **Redirect URI**: `${APP_URL}/api/oauth/mercadolivre/callback`
    - **URL de notificações**: `${APP_URL}/api/webhooks/mercadolivre`, com o tópico `orders_v2`
    - Permissões de leitura e escrita para publicar e ler pedidos.
-3. Copie o App ID e a Secret Key para `MELI_APP_ID` e `MELI_CLIENT_SECRET` e suba o app de novo.
+3. Copie o App ID e a Secret Key para `MELI_APP_ID` e `MELI_CLIENT_SECRET` e reinicie o app (`sudo systemctl restart vendas-csg`).
 4. No app, abra **Configurações** e clique em **Conectar conta** no Mercado Livre. A autorização acontece na página do Mercado Livre.
 
 Os pedidos chegam por notificação e também por uma sincronização periódica.
@@ -75,7 +105,7 @@ Em **Configurações**, ative o **Simulador**. Ele se comporta como um marketpla
 
 ```bash
 npm install
-cp .env.example .env    # para rodar local: APP_URL=http://localhost:3000
+cp .env.example .env    # para rodar local: APP_URL=http://localhost:3000 e DATA_DIR=./data
 npm run dev
 ```
 

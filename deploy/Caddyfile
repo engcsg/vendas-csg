@@ -1,0 +1,5 @@
+# /etc/caddy/Caddyfile — troque pelo seu domínio. O Caddy emite o HTTPS sozinho.
+vendas.seudominio.com.br {
+	encode gzip
+	reverse_proxy 127.0.0.1:3000
+}
