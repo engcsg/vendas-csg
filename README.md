@@ -1,6 +1,8 @@
-# Vendas CSG
+# Hub de Vendas SSE (vendas-csg)
 
 Sistema web para cadastrar produtos e deixar a gestão de vendas em marketplaces com um agente de IA: estoque, publicação de anúncios, acompanhamento de pedidos e painel de vendas. Começa com o Mercado Livre (API oficial, sem integradores) e foi desenhado para receber um conector por marketplace.
+
+A raiz do site (`/`) é a página pública de apresentação. O sistema fica em `/painel` e nas demais telas, sempre com login.
 
 ## O que o app faz
 

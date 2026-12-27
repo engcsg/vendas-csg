@@ -2,11 +2,12 @@ import { Bot, Boxes, LayoutDashboard, LogOut, Package, Settings, ShoppingCart, T
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { MobileNav, NavLink } from "@/components/client";
+import { Logo } from "@/components/logo";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
 import { logout } from "../login/actions";
 
 const NAV = [
-  { href: "/", label: "Painel de vendas", icon: LayoutDashboard },
+  { href: "/painel", label: "Painel de vendas", icon: LayoutDashboard },
   { href: "/produtos", label: "Produtos", icon: Package },
   { href: "/anuncios", label: "Anúncios", icon: Tags },
   { href: "/pedidos", label: "Pedidos", icon: ShoppingCart },
@@ -50,12 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
     </>
   );
-  const brand = (
-    <div className="flex items-center gap-2.5">
-      <span className="flex size-7 items-center justify-center rounded-lg bg-ink text-xs font-semibold text-white">V</span>
-      <span className="font-semibold">Vendas CSG</span>
-    </div>
-  );
+  const brand = <Logo />;
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <MobileNav brand={brand}>{nav}</MobileNav>

@@ -66,7 +66,7 @@ export function AutoRefresh({ active, everyMs = 3000 }: { active: boolean; every
 
 export function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
   const pathname = usePathname();
-  const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const active = pathname.startsWith(href);
   return (
     <Link
       href={href}
