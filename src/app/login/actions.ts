@@ -18,7 +18,7 @@ export async function login(_prev: { error: string }, form: FormData): Promise<{
     maxAge: token.maxAge,
     path: "/",
   });
-  redirect("/");
+  redirect("/painel");
 }
 
 export async function logout() {

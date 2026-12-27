@@ -4,8 +4,8 @@ import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Vendas CSG",
-  description: "Gestão de vendas em marketplaces com agente de IA",
+  title: "Hub de Vendas SSE",
+  description: "Produtos, estoque, anúncios e pedidos de marketplaces em um só lugar. Em desenvolvimento.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

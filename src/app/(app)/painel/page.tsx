@@ -32,7 +32,7 @@ function Kpi({ label, value, children }: { label: string; value: string; childre
   );
 }
 
-export default async function PainelPage({ searchParams }: PageProps<"/">) {
+export default async function PainelPage({ searchParams }: PageProps<"/painel">) {
   const sp = await searchParams;
   const days = [7, 30, 90].includes(Number(sp.dias)) ? Number(sp.dias) : 30;
   const s = salesSummary(days);
@@ -49,7 +49,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/">) {
       <PageHeader title="Painel de vendas" description={`${products.length} produto(s) · ${active} anúncio(s) no ar`} />
       <Tabs
         current={String(days)}
-        items={[7, 30, 90].map((d) => ({ key: String(d), label: `${d} dias`, href: d === 30 ? "/" : `/?dias=${d}` }))}
+        items={[7, 30, 90].map((d) => ({ key: String(d), label: `${d} dias`, href: d === 30 ? "/painel" : `/painel?dias=${d}` }))}
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
